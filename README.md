@@ -12,47 +12,15 @@ All validate their GPU results and return a nonzero status on failure.
 The vector-add and memory-copy sizes exercise multiple blocks and a partially
 filled final block.
 
-## Project layout
+## Adding a sample
 
-Each sample has its own directory at the project root:
-
-```text
-hip-vector-add/
-  main.cpp
-hip-memcopy/
-  main.cpp
-hip-julia-fractal/
-  main.cpp
-  README.md
-common/
-  hip-check.hpp
-```
-
-To add a sample, create a root directory containing its `.cpp` or `.hip` sources
-and add one line to the root `CMakeLists.txt`:
+Create a directory at the project root for your `.cpp` or `.hip` sources. Register it in the root `CMakeLists.txt` using its directory name:
 
 ```cmake
 add_hip_sample(my-sample)
 ```
 
-The shared setup lives in `cmake/HipSamples.cmake`; the root CMake file only
-declares the project and lists samples.
-
-`add_hip_sample()` collects sources and `.h`/`.hpp` headers directly in that directory,
-applies the shared HIP compiler settings and includes `common/`, and registers
-both simulator tests. Source additions and removals trigger CMake reconfiguration
-on the next build. No per-sample CMake file is needed. Use letters, digits, `_`
-and `-` in sample names, starting with a letter or digit.
-
-Build targets and run commands use the directory name:
-
-```sh
-./build.sh my-sample
-./run.sh simdojo my-sample
-./run.sh gem5-kmd my-sample
-```
-
-`./test.sh` automatically includes the new sample.
+This applies the shared HIP build settings and adds the sample to `./test.sh` for both simulators. To run it individually, use `./run.sh simdojo my-sample` or `./run.sh gem5-kmd my-sample`.
 
 ## Requirements
 
