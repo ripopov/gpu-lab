@@ -24,7 +24,8 @@ results="$build/results/$backend/$sample"
 mkdir -p "$results"
 output=$(mktemp -d "$results/run-XXXXXXXX")
 mkdir "$output/runtime"
-ln -sfnT "${output##*/}" "$results/latest"
+rm -f "$results/latest"
+ln -s "${output##*/}" "$results/latest"
 echo "Run output: $output"
 
 client="gpu-lab-${output##*/}"
@@ -68,10 +69,19 @@ start_gem5() {
 }
 
 run_sample() {
+    local launcher=(rocjitsu-run)
+    if [[ $backend == simdojo ]]; then
+        # TODO: Drop this wrapper after rebuilding the SDK image with Rocjitsu's
+        # getppid() == 1 warning trigger removed.
+        # Rocjitsu warns when its parent is PID 1, even if that parent reaps
+        # keepers. Keep a shell parent and let Docker's init signal the group.
+        docker_run+=(-e TINI_KILL_PROCESS_GROUP=1)
+        launcher=(/bin/sh -c 'trap ":" INT TERM; "$@"; exit "$?"' sh rocjitsu-run)
+    fi
     "${docker_run[@]}" --rm --name "$client" --user "$uid:$gid" \
         -e HOME=/tmp -e ROCJITSU_RUNTIME_DIR=/run/rocjitsu \
         -v "$build/bin:/apps:ro" -v "$output:/tmp" -w /tmp \
-        "$sdk" rocjitsu-run "$@" "/apps/$sample" 2>&1 | tee "$output/app.log"
+        "$sdk" "${launcher[@]}" "$@" "/apps/$sample" 2>&1 | tee "$output/app.log"
 }
 
 if [[ $backend == simdojo ]]; then

@@ -1,6 +1,19 @@
 #!/usr/bin/env bash
 set -euo pipefail
 root=$(dirname -- "$(realpath -- "$0")")
+# Canonicalize a path that need not exist yet; the macOS realpath has no -m.
+abspath() {
+    local path=$1 rest= base
+    [[ $path == /* ]] || path=$PWD/$path
+    while [[ ! -d $path ]]; do
+        rest=/${path##*/}$rest
+        path=${path%/*}
+        [[ -n $path ]] || path=/
+    done
+    base=$(cd -- "$path" && pwd -P)
+    [[ -n $rest ]] && base=${base%/}
+    printf '%s\n' "$base$rest"
+}
 usage() {
     echo "Usage: $0 [--no-build] [--vtr] {simdojo|gem5-kmd} sample-name [build-directory]" >&2
     exit 2
@@ -24,7 +37,7 @@ if [[ ${#gem5_args[@]} -gt 0 && "$backend" != gem5-kmd ]]; then
     echo '--vtr requires the gem5-kmd backend.' >&2
     exit 2
 fi
-build=$(realpath -m "${3:-$root/build}")
+build=$(abspath "${3:-$root/build}")
 if $build_first; then
     if [[ "$build" != "$root/build" ]]; then
         echo 'Use --no-build with a separately built directory.' >&2
