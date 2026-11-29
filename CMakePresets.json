@@ -6,10 +6,9 @@
       "name": "default",
       "displayName": "SDK container",
       "generator": "Ninja",
-      "binaryDir": "${sourceDir}/build/cmake",
+      "binaryDir": "${sourceDir}/build",
       "cacheVariables": {
-        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
-        "CMAKE_HIP_ARCHITECTURES": "gfx942"
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo"
       }
     }
   ],

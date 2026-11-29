@@ -2,85 +2,85 @@
 set -euo pipefail
 
 backend=$1
-sdk=$2
-runner=$3
-platform=$4
-app=$5
-output=$6
-shift 6 # Remaining arguments are gem5 options, not configuration-script options.
-app_name=${app##*/}
-client="gpu-lab-samples-$$-sdk"
-server="gpu-lab-samples-$$-runner"
-uid=$(id -u)
-gid=$(id -g)
-
+sample=$2
+build=$3
+shift 3
+app="$build/bin/$sample"
 [[ -x "$app" ]] || { echo "Build $app before testing." >&2; exit 1; }
-mkdir -p "$output/runtime"
 
+source "$(dirname -- "$0")/images.sh"
+if [[ -f "$app.sdk-image" ]]; then
+    SDK_IMAGE=$(<"$app.sdk-image")
+elif [[ -f "$build/sdk-image.txt" ]]; then
+    # Older build trees recorded the SDK only once, at configure time.
+    SDK_IMAGE=$(<"$build/sdk-image.txt")
+fi
+resolve_sdk
+if [[ $backend == gem5-kmd ]]; then
+    resolve_runner
+fi
+
+results="$build/results/$backend/$sample"
+mkdir -p "$results"
+output=$(mktemp -d "$results/run-XXXXXXXX")
+mkdir "$output/runtime"
+ln -sfnT "${output##*/}" "$results/latest"
+echo "Run output: $output"
+
+client="gpu-lab-${output##*/}"
+server="$client-gem5"
 cleanup() {
-    status=$?
-    trap - EXIT INT TERM
-    if [[ "$backend" == gem5-kmd ]]; then
+    docker rm -f "$client" >/dev/null 2>&1 || true
+    if [[ $backend == gem5-kmd ]]; then
         docker logs "$server" > "$output/gem5.log" 2>&1 || true
+        docker rm -f "$server" >/dev/null 2>&1 || true
     fi
-    docker rm -f "$client" "$server" > /dev/null 2>&1 || true
     rm -rf "$output/runtime"
-    if (( status != 0 )); then
-        echo "Test failed; logs: $output" >&2
-    fi
-    exit "$status"
 }
-
 trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-# Docker's init reaps detached rocjitsu memory keepers in both backends.
-attach=()
-client_namespace=()
-if [[ "$backend" == gem5-kmd ]]; then
-    runner_env=()
-    if (( $# > 0 )); then
-        # The runner inserts these before its configuration script. NUL-delimited
-        # arguments preserve quoting; the existing runtime mount carries the file.
+uid=$(id -u)
+gid=$(id -g)
+docker_run=(docker run --init --pull never --network none --platform "$platform"
+    -v "$output/runtime:/run/rocjitsu")
+
+start_gem5() {
+    local args_env=()
+    if (( $# )); then
+        # The runner reads NUL-delimited gem5 options from the shared mount.
         printf '%s\0' "$@" > "$output/runtime/gem5-args.bin"
-        runner_env=(-e HSAKMT_GEM5_ARGS_FILE=/run/rocjitsu/gem5-args.bin)
+        args_env=(-e HSAKMT_GEM5_ARGS_FILE=/run/rocjitsu/gem5-args.bin)
     fi
-    docker run --detach --init --pull never --network none --shm-size 2g \
-        --platform "$platform" --name "$server" \
-        -e HSAKMT_RUN_UID="$uid" -e HSAKMT_RUN_GID="$gid" \
-        -e HSAKMT_OUTPUT_DIR=/outputs "${runner_env[@]}" \
-        -v "$output:/outputs" -v "$output/runtime:/run/rocjitsu" \
-        "$runner" run > /dev/null
-    ready=false
+    "${docker_run[@]}" --detach --name "$server" --shm-size 2g \
+        -e HSAKMT_RUN_UID="$uid" -e HSAKMT_RUN_GID="$gid" -e HSAKMT_OUTPUT_DIR=/outputs \
+        "${args_env[@]}" -v "$output:/outputs" "$runner" run >/dev/null
+
+    local attempt
     for ((attempt = 0; attempt < 60; ++attempt)); do
-        if docker exec "$server" test -S /run/rocjitsu/daemon.sock; then
-            ready=true
-            break
-        fi
+        [[ -S "$output/runtime/daemon.sock" ]] && return 0
         [[ $(docker inspect --format '{{.State.Running}}' "$server") == true ]] || break
         sleep 1
     done
-    [[ "$ready" == true ]] || { echo "gem5 did not become ready." >&2; exit 1; }
-    attach=(--attach)
+    echo "gem5 did not become ready. See $output/gem5.log" >&2
+    return 1
+}
+
+run_sample() {
+    "${docker_run[@]}" --rm --name "$client" --user "$uid:$gid" \
+        -e HOME=/tmp -e ROCJITSU_RUNTIME_DIR=/run/rocjitsu \
+        -v "$build/bin:/apps:ro" -v "$output:/tmp" -w /tmp \
+        "$sdk" rocjitsu-run "$@" "/apps/$sample" 2>&1 | tee "$output/app.log"
+}
+
+if [[ $backend == simdojo ]]; then
+    run_sample
+else
+    start_gem5 "$@"
     # Socket peer credentials and process_vm_* require mutually visible PIDs.
-    client_namespace=(--pid="container:$server")
-fi
-
-app_timeout=300
-if [[ "$backend" == gem5-kmd && "$app_name" == hip-bf16-gemm-1024x512x1024 ]]; then
-    app_timeout=0
-fi
-timeout "$app_timeout" docker run --rm --init --pull never --network none \
-    --platform "$platform" --name "$client" --user "$uid:$gid" \
-    "${client_namespace[@]}" \
-    -e HOME=/tmp -e ROCJITSU_RUNTIME_DIR=/run/rocjitsu \
-    -v "$(dirname "$app"):/apps:ro" -v "$output:/tmp" \
-    -v "$output/runtime:/run/rocjitsu" -w /tmp \
-    "$sdk" rocjitsu-run "${attach[@]}" "/apps/$app_name" \
-    2>&1 | tee "$output/app.log"
-
-if [[ "$backend" == gem5-kmd ]]; then
+    docker_run+=(--pid="container:$server")
+    run_sample --attach
     status=$(timeout 60 docker wait "$server")
-    [[ "$status" == 0 ]] || { echo "gem5 exited with status $status." >&2; exit 1; }
+    [[ $status == 0 ]] || { echo "gem5 exited with status $status." >&2; exit 1; }
 fi

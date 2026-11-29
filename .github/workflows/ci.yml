@@ -36,6 +36,8 @@ jobs:
           docker pull --platform "$EXPECTED_PLATFORM" "$SDK_IMAGE"
           docker pull --platform "$EXPECTED_PLATFORM" "$RUNNER_IMAGE"
           source scripts/images.sh
+          resolve_sdk
+          resolve_runner
           if [[ "$platform" != "$EXPECTED_PLATFORM" ]]; then
             echo "Expected images for $EXPECTED_PLATFORM, got $platform" >&2
             exit 1

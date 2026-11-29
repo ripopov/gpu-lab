@@ -8,7 +8,8 @@ Run these commands from the repository root:
 ```
 
 Each run writes `hip-julia-fractal.ppm` into
-`build/results/<backend>/hip-julia-fractal/`. This is a binary P6 RGB image,
+its own output directory under `build/results/<backend>/hip-julia-fractal/`.
+Open `latest/hip-julia-fractal.ppm` there after a run. This is a binary P6 RGB image,
 320×240 pixels, viewable with a PPM-capable image viewer. No assets, training,
 image libraries, or preceding simulation frames are required.
 

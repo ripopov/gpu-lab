@@ -22,7 +22,7 @@ add_hip_sample(my-sample)
 
 This applies the shared HIP build settings and adds the sample to `./test.sh` for both simulators. To run it individually, use `./run.sh simdojo my-sample` or `./run.sh gem5-kmd my-sample`.
 
-## Requirements
+## Building and running
 
 Use an AMD64 or ARM64 Linux host with Docker access, Bash, and GNU coreutils.
 Running `./test.sh` also requires CMake 3.25+ on the host.
@@ -35,4 +35,7 @@ docker pull "$RUNNER_IMAGE"
 
 ./run.sh simdojo hip-vector-add
 ./run.sh gem5-kmd hip-vector-add
+./test.sh simdojo  # fast functional suite
 ```
+
+Find the latest output in `build/results/<backend>/<sample>/latest/`.

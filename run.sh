@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+root=$(dirname -- "$(realpath -- "$0")")
 usage() {
     echo "Usage: $0 [--no-build] [--vtr] {simdojo|gem5-kmd} sample-name [build-directory]" >&2
     exit 2
@@ -12,28 +12,30 @@ while [[ $# -gt 0 ]]; do
         --no-build) build_first=false ;;
         --vtr) gem5_args=(--vtr) ;;
         --) shift; break ;;
-        -*) usage ;;
         *) break ;;
     esac
     shift
 done
-if [[ $# -lt 2 || $# -gt 3 || ! $1 =~ ^(simdojo|gem5-kmd)$ || ! $2 =~ ^[a-zA-Z0-9][a-zA-Z0-9_-]*$ ]]; then
-    usage
-fi
+(( $# == 2 || $# == 3 )) || usage
 backend=$1
 sample=$2
+[[ $backend =~ ^(simdojo|gem5-kmd)$ && $sample =~ ^[a-zA-Z0-9][a-zA-Z0-9_-]*$ ]] || usage
 if [[ ${#gem5_args[@]} -gt 0 && "$backend" != gem5-kmd ]]; then
     echo '--vtr requires the gem5-kmd backend.' >&2
     exit 2
 fi
 build=$(realpath -m "${3:-$root/build}")
-if $build_first && [[ "$build" != "$root/build" ]]; then
-    echo 'Use --no-build with a separately built directory.' >&2
-    exit 2
-fi
-source "$root/scripts/images.sh"
 if $build_first; then
+    if [[ "$build" != "$root/build" ]]; then
+        echo 'Use --no-build with a separately built directory.' >&2
+        exit 2
+    fi
     "$root/build.sh" "$sample"
 fi
-exec bash "$root/scripts/run-container.sh" "$backend" "$sdk" "$runner" "$platform" \
-    "$build/bin/$sample" "$build/results/$backend/$sample" "${gem5_args[@]}"
+
+# Bound the whole run for both CLI and CTest. The timing-model GEMM can take hours.
+run_timeout=480
+if [[ $backend == gem5-kmd && $sample == hip-bf16-gemm-1024x512x1024 ]]; then
+    run_timeout=0
+fi
+exec timeout "$run_timeout" "$root/scripts/run-container.sh" "$backend" "$sample" "$build" "${gem5_args[@]}"
