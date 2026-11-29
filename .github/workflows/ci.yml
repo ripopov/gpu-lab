@@ -1,0 +1,48 @@
+name: HIP samples CI
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  SDK_IMAGE: ghcr.io/ripopov/gem5-gpu-hsakmt-sdk:latest
+  RUNNER_IMAGE: ghcr.io/ripopov/gem5-gpu-hsakmt-runner:latest
+
+jobs:
+  samples:
+    name: HIP samples (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Pull and validate HSAKMT images
+        shell: bash
+        env:
+          EXPECTED_PLATFORM: linux/${{ matrix.arch }}
+        run: |
+          docker pull --platform "$EXPECTED_PLATFORM" "$SDK_IMAGE"
+          docker pull --platform "$EXPECTED_PLATFORM" "$RUNNER_IMAGE"
+          source scripts/images.sh
+          if [[ "$platform" != "$EXPECTED_PLATFORM" ]]; then
+            echo "Expected images for $EXPECTED_PLATFORM, got $platform" >&2
+            exit 1
+          fi
+
+      - name: Run all samples on SimDojo
+        run: ./test.sh simdojo
+
+      - name: Run hip-vector-add on gem5-kmd
+        run: ./run.sh --no-build gem5-kmd hip-vector-add
