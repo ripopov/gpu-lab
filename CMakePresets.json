@@ -5,11 +5,8 @@
     {
       "name": "default",
       "displayName": "SDK container",
-      "vendor": {
-        "jetbrains.com/clion": { "toolchain": "Docker" }
-      },
       "generator": "Ninja",
-      "binaryDir": "${sourceDir}/build/ide",
+      "binaryDir": "${sourceDir}/build/cmake",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "RelWithDebInfo",
         "CMAKE_HIP_ARCHITECTURES": "gfx942"
