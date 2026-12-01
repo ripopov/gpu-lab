@@ -1,6 +1,6 @@
 # GPU lab samples
 
-Self-checking HIP examples targeting gfx942 (MI300X):
+Self-checking HIP examples targeting `gfx942` (AMD CDNA 3):
 
 - **hip-vector-add** adds two vectors.
 - **hip-memcopy** copies an integer buffer with a GPU kernel.

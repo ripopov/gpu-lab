@@ -7,10 +7,10 @@ Run these commands from the repository root:
 ./run.sh gem5-kmd hip-julia-fractal     # timing-model validation
 ```
 
-Each run writes `hip-julia-fractal.ppm` into
+Each run writes `hip-julia-fractal.bmp` into
 its own output directory under `build/results/<backend>/hip-julia-fractal/`.
-Open `latest/hip-julia-fractal.ppm` there after a run. This is a binary P6 RGB image,
-320×240 pixels, viewable with a PPM-capable image viewer. No assets, training,
+Open `latest/hip-julia-fractal.bmp` there after a run. This is a 320×240,
+24-bit BMP image. No assets, training,
 image libraries, or preceding simulation frames are required.
 
 The GPU evaluates `z = z² + (-0.8 + 0.156i)` with four subpixel orbits per
@@ -24,6 +24,6 @@ registers: no textures, per-iteration global loads, or intermediate buffers.
 The host checks all **307,200 orbits** against an early-exiting scalar FP32
 reference, including escape counts, final squared radii, and trap distances.
 Explicit `fmaf` operations and disabled implicit contraction preserve identical
-rounding. Smooth coloring, antialiasing, and PPM encoding happen on the host,
+rounding. Smooth coloring, antialiasing, and BMP encoding happen on the host,
 outside the measured GPU kernel. The test also rejects nonfinite results,
 degenerate all-inside/all-outside images, and output-file errors.

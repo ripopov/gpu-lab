@@ -159,8 +159,31 @@ std::array<float, 3> color(const Orbit& orbit)
 
 bool write_image(const char* path, const std::vector<Orbit>& orbits)
 {
+    constexpr unsigned header_size = 54;
+    constexpr unsigned row_bytes = width * 3;
+    static_assert(row_bytes % 4 == 0); // BMP rows must be four-byte aligned.
+    constexpr unsigned image_size = row_bytes * height;
+
     std::ofstream image(path, std::ios::binary);
-    image << "P6\n" << width << ' ' << height << "\n255\n";
+    const auto write_le = [&image](std::uint32_t value, unsigned bytes) {
+        for (unsigned i = 0; i < bytes; ++i) {
+            image.put(static_cast<char>(value & 0xff));
+            value >>= 8;
+        }
+    };
+    image.write("BM", 2);
+    write_le(header_size + image_size, 4);
+    write_le(0, 4); // Reserved.
+    write_le(header_size, 4);
+    write_le(40, 4); // BITMAPINFOHEADER size.
+    write_le(width, 4);
+    write_le(std::uint32_t{0} - height, 4); // Negative height means top-down rows.
+    write_le(1, 2); // Color planes.
+    write_le(24, 2); // Bits per pixel.
+    write_le(0, 4); // No compression.
+    write_le(image_size, 4);
+    constexpr char resolution_and_palette[16]{};
+    image.write(resolution_and_palette, sizeof(resolution_and_palette));
     for (unsigned pixel = 0; pixel < width * height; ++pixel) {
         std::array<float, 3> rgb{};
         for (unsigned s = 0; s < samples; ++s) {
@@ -169,9 +192,9 @@ bool write_image(const char* path, const std::vector<Orbit>& orbits)
                 rgb[channel] += value[channel] / samples;
             }
         }
-        for (float value : rgb) {
+        for (auto channel = rgb.rbegin(); channel != rgb.rend(); ++channel) {
             const auto byte = static_cast<unsigned char>(
-                std::clamp(value, 0.0f, 1.0f) * 255.0f + 0.5f);
+                std::clamp(*channel, 0.0f, 1.0f) * 255.0f + 0.5f);
             image.put(static_cast<char>(byte));
         }
     }
@@ -235,7 +258,7 @@ int main()
         std::cerr << "hip-julia-fractal: FAIL: degenerate image\n";
         return 1;
     }
-    constexpr const char* path = "hip-julia-fractal.ppm";
+    constexpr const char* path = "hip-julia-fractal.bmp";
     if (!write_image(path, result)) {
         std::cerr << "hip-julia-fractal: FAIL: could not write " << path << '\n';
         return 1;
