@@ -81,7 +81,19 @@ run_sample() {
     "${docker_run[@]}" --rm --name "$client" --user "$uid:$gid" \
         -e HOME=/tmp -e ROCJITSU_RUNTIME_DIR=/run/rocjitsu \
         -v "$build/bin:/apps:ro" -v "$output:/tmp" -w /tmp \
-        "$sdk" "${launcher[@]}" "$@" "/apps/$sample" 2>&1 | tee "$output/app.log"
+        -v "$(dirname -- "$0")/dump-gpu-asm.sh:/dump-gpu-asm.sh:ro" \
+        "$sdk" bash -c '
+            if bash /dump-gpu-asm.sh "$1" > gpu.asm.tmp 2> gpu-asm.log; then
+                mv gpu.asm.tmp gpu.asm
+                rm gpu-asm.log
+            else
+                rm -f gpu.asm.tmp
+                echo "GPU disassembly failed. See gpu-asm.log." >&2
+            fi
+            shift
+            exec "$@"
+        ' bash "/apps/$sample" "${launcher[@]}" "$@" "/apps/$sample" \
+        2>&1 | tee "$output/app.log"
 }
 
 if [[ $backend == simdojo ]]; then

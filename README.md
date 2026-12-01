@@ -39,3 +39,8 @@ docker pull "$RUNNER_IMAGE"
 ```
 
 Find the latest output in `build/results/<backend>/<sample>/latest/`.
+
+Both backends save the disassembly of the sample executable's embedded AMDGPU
+code objects as `gpu.asm` in that run directory, including with `--no-build`.
+If disassembly fails, the simulator still runs and diagnostics go to
+`gpu-asm.log`.
