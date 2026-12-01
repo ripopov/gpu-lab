@@ -51,4 +51,5 @@ run_timeout=480
 if [[ $backend == gem5-kmd && $sample == hip-bf16-gemm-1024x512x1024 ]]; then
     run_timeout=0
 fi
-exec timeout "$run_timeout" "$root/scripts/run-container.sh" "$backend" "$sample" "$build" "${gem5_args[@]}"
+TIMEFORMAT='Simulation time (wall clock): %3R seconds'
+time timeout "$run_timeout" "$root/scripts/run-container.sh" "$backend" "$sample" "$build" "${gem5_args[@]}"
