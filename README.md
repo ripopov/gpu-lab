@@ -22,6 +22,19 @@ add_hip_sample(my-sample)
 
 This applies the shared HIP build settings and adds the sample to `./test.sh` for both simulators. To run it individually, use `./run.sh simdojo my-sample` or `./run.sh gem5-kmd my-sample`.
 
+## How gem5-kmd works
+
+The `gem5-kmd` backend uses two Docker images:
+
+- **SDK image (`SDK_IMAGE`)** builds the HIP sample and runs it as a native
+  Linux process.
+- **Runner image (`RUNNER_IMAGE`)** runs gem5, which simulates the MI300X GPU
+  and provides the GPU driver interface through Rocjitsu.
+
+The launcher mounts the same directory into both containers so the sample can
+reach gem5 through a Unix socket. When the sample submits GPU work, gem5 runs it
+on the simulated GPU. The sample waits for completion and checks the results.
+
 ## Building and running
 
 Use an AMD64 or ARM64 Linux host with Docker access, Bash, and GNU coreutils.
