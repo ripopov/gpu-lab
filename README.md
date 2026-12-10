@@ -54,6 +54,14 @@ docker pull "$RUNNER_IMAGE"
 
 Find the latest output in `build/results/<backend>/<sample>/latest/`.
 
+With `gem5-kmd`, use `--gpu-itrace` to write per-wave GPU instruction traces
+under `instruction-trace/`. Use `--vtr` to write `trace.vtr`. You can enable both
+in the same run:
+
+```sh
+./run.sh --vtr --gpu-itrace gem5-kmd hip-vector-add
+```
+
 Both backends save the disassembly of the sample executable's embedded AMDGPU
 code objects as `gpu.asm` in that run directory, including with `--no-build`.
 If disassembly fails, the simulator still runs and diagnostics go to

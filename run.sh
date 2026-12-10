@@ -15,7 +15,7 @@ abspath() {
     printf '%s\n' "$base$rest"
 }
 usage() {
-    echo "Usage: $0 [--no-build] [--vtr] {simdojo|gem5-kmd} sample-name [build-directory]" >&2
+    echo "Usage: $0 [--no-build] [--vtr] [--gpu-itrace] {simdojo|gem5-kmd} sample-name [build-directory]" >&2
     exit 2
 }
 build_first=true
@@ -23,7 +23,7 @@ gem5_args=()
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --no-build) build_first=false ;;
-        --vtr) gem5_args=(--vtr) ;;
+        --vtr|--gpu-itrace) gem5_args+=("$1") ;;
         --) shift; break ;;
         *) break ;;
     esac
@@ -34,7 +34,7 @@ backend=$1
 sample=$2
 [[ $backend =~ ^(simdojo|gem5-kmd)$ && $sample =~ ^[a-zA-Z0-9][a-zA-Z0-9_-]*$ ]] || usage
 if [[ ${#gem5_args[@]} -gt 0 && "$backend" != gem5-kmd ]]; then
-    echo '--vtr requires the gem5-kmd backend.' >&2
+    echo "${gem5_args[0]} requires the gem5-kmd backend." >&2
     exit 2
 fi
 build=$(abspath "${3:-$root/build}")
