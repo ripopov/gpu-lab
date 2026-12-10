@@ -4,6 +4,7 @@ Self-checking HIP examples targeting `gfx942` (AMD CDNA 3):
 
 - **hip-vector-add** adds two vectors.
 - **hip-memcopy** copies an integer buffer with a GPU kernel.
+- **hip-lds** stages 128 integers per block in LDS and sums them in thread 0 after a block-wide barrier.
 - **[hip-julia-fractal](hip-julia-fractal/README.md)** renders a supersampled
   320×240 Julia fractal.
 - **hip-bf16-gemm-1024x512x1024** computes a BF16 GEMM with a scalar FP32 accumulator per output.
