@@ -8,6 +8,7 @@ Self-checking HIP examples targeting `gfx942` (AMD CDNA 3):
 - **[hip-julia-fractal](hip-julia-fractal/README.md)** renders a supersampled
   320×240 Julia fractal.
 - **hip-bf16-gemm-1024x512x1024** computes a BF16 GEMM with a scalar FP32 accumulator per output.
+- **[hip-lte-downlink](hip-lte-downlink/README.md)** encodes an LTE subframe and checks the fronthaul packets and four-port resource grid.
 
 All validate their GPU results and return a nonzero status on failure.
 The vector-add and memory-copy sizes exercise multiple blocks and a partially

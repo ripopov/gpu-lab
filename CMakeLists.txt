@@ -9,3 +9,6 @@ add_hip_sample(hip-memcopy)
 add_hip_sample(hip-lds)
 add_hip_sample(hip-julia-fractal)
 add_hip_sample(hip-bf16-gemm-1024x512x1024)
+
+add_hip_sample(hip-lte-downlink)
+add_subdirectory(hip-lte-downlink)
